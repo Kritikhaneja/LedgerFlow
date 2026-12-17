@@ -39,6 +39,9 @@ def mysql_config() -> dict:
         "user": _config_value("MYSQL_USER", "root"),
         "password": _config_value("MYSQL_PASSWORD", ""),
         "database": db_name,
+	        "ssl_ca": str(Path(__file__).resolve().parent.parent / "certs" / "tidb-ca.pem"),
+        "ssl_verify_cert": True,
+        "ssl_verify_identity": True,
     }
 
 def _driver():
