@@ -1,8 +1,10 @@
-# FinRecon — Financial Operations & Reconciliation Dashboard
+# LedgerFlow — Financial Reconciliation & Dispute Management Platform
 
 **Python · Pandas · MySQL · Streamlit · Plotly · Pytest**
 
-An end-to-end portfolio project that reconciles an internal payments ledger with a bank statement, detects operational breaks, surfaces control metrics, and provides an analyst exception-review workflow. Built for beginner-to-intermediate data/finance roles.
+LedgerFlow is a financial operations platform that automates bank-to-ledger reconciliation, identifies transaction discrepancies, manages disputes, tracks supporting evidence, and maintains an audit trail. It also provides automated reconciliation insights and counterparty-level exception risk analysis through an interactive dashboard.
+
+The platform extends an existing open-source reconciliation project with additional dispute management, evidence handling, audit logging, and analytical capabilities.
 
 > **Data safety:** All bundled transactions, counterparties, transaction IDs, and amounts are synthetically generated. This is a demonstrator, not production banking or accounting software.
 
@@ -61,7 +63,7 @@ flowchart TD
 
 ```bash
 # 1. Clone or download and unzip the repository
-cd finrecon-github
+cd LedgerFlow
 
 # 2. Create an isolated environment
 python3 -m venv .venv
@@ -132,7 +134,7 @@ For IDs with duplicates, comparison amounts are marked **null** rather than show
 ## Project structure
 
 ```text
-finrecon-github/
+LedgerFlow/
 ├── app.py                         # Streamlit user interface
 ├── finrecon/
 │   ├── cli.py                     # Python command-line interface
@@ -197,18 +199,14 @@ The CI workflow repeats these tests on GitHub pushes and pull requests. MySQL is
 
 ## Publish to GitHub
 
-Create an **empty** GitHub repository named `financial-operations-reconciliation`, then from inside the extracted folder:
+Repository: https://github.com/Kritikhaneja/LedgerFlow
+
+To push future updates from the project folder:
 
 ```bash
-git init
 git add .
-git commit -m "Build financial operations reconciliation dashboard"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/financial-operations-reconciliation.git
-git push -u origin main
-```
-
-You must be signed into GitHub and have configured Git authentication. GitHub may ask for a browser authorization or token (not your GitHub password). Or simply upload the files through GitHub's **Add file → Upload files** interface while preserving their folders. Do not commit `.env` or private financial data.
+git commit -m "Describe your changes"
+git push
 
 ### Deploying the dashboard
 
