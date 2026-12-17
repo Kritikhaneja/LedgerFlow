@@ -2,6 +2,8 @@
 
 **Python · Pandas · MySQL · Streamlit · Plotly · Pytest**
 
+**Live demo:** [Open LedgerFlow Dashboard](https://ledgerflow-kriti.streamlit.app/)
+
 LedgerFlow is a financial operations platform that automates bank-to-ledger reconciliation, identifies transaction discrepancies, manages disputes, tracks supporting evidence, and maintains an audit trail. It also provides automated reconciliation insights and counterparty-level exception risk analysis through an interactive dashboard.
 
 The platform extends an existing open-source reconciliation project with additional dispute management, evidence handling, audit logging, and analytical capabilities.
