@@ -17,19 +17,29 @@ from finrecon.metrics import control_metrics
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "sql" / "schema.sql"
 
 
+def _config_value(name: str, default: str) -> str:
+    value = os.getenv(name)
+    if value is not None:
+        return value
+    try:
+        import streamlit as st
+        return str(st.secrets.get(name, default))
+    except Exception:
+        return default
+
+
 def mysql_config() -> dict:
     load_dotenv()
-    db_name = os.getenv("MYSQL_DATABASE", "finrecon")
+    db_name = _config_value("MYSQL_DATABASE", "finrecon")
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", db_name):
         raise ValueError("MYSQL_DATABASE must be a safe SQL identifier.")
     return {
-        "host": os.getenv("MYSQL_HOST", "127.0.0.1"),
-        "port": int(os.getenv("MYSQL_PORT", "3306")),
-        "user": os.getenv("MYSQL_USER", "root"),
-        "password": os.getenv("MYSQL_PASSWORD", ""),
+        "host": _config_value("MYSQL_HOST", "127.0.0.1"),
+        "port": int(_config_value("MYSQL_PORT", "3306")),
+        "user": _config_value("MYSQL_USER", "root"),
+        "password": _config_value("MYSQL_PASSWORD", ""),
         "database": db_name,
     }
-
 
 def _driver():
     try:
