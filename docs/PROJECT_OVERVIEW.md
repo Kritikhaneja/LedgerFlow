@@ -1,84 +1,214 @@
-# Technical & business walkthrough
+# LedgerFlow — Technical & Business Overview
 
-## Business problem
+## 1. Business Problem
 
-Finance and treasury operations need to establish whether recorded expected payments agree with the movements appearing on a bank statement. Unexplained differences can indicate timing issues, incorrect instructions, data-quality problems, or potentially duplicate processing.
+Finance and treasury teams need to verify whether expected transactions in an internal ledger match the transactions appearing in bank statements. Differences can indicate missing entries, incorrect amounts, currency mismatches, delayed postings, or duplicate transactions.
 
-FinRecon is a **fictional reconciliation control prototype**. A bank statement and an internal ledger are matched by transaction ID. The matching status is separated from a human analyst's review status, avoiding the incorrect assumption that a review marked `Resolved` has automatically fixed the books.
+LedgerFlow is a financial reconciliation and dispute management prototype that extends an existing open-source reconciliation project. It automates transaction matching, identifies discrepancies, supports structured dispute investigation, stores supporting evidence, and maintains an audit history.
 
-## Architecture decisions
+All bundled transaction data is synthetic. This project is an educational demonstrator, not production banking software.
 
-**Python and Pandas:** input validation, deterministic normalization, group-by counts and outer joins. Unique transaction IDs are collapsed to a single case, so duplicates are flagged rather than multiplied in a many-to-many join.
+## 2. Technology Stack
 
-**Integer money representation:** values use minor units and signed `int64` amounts. Comparing `250000` to `250001` correctly detects a one-penny difference, and negative refunds retain their sign. For production systems supporting very large values or currencies with different minor-unit exponents, use precision-safe decimal storage and a currency scale table.
+- **Python:** Core application logic and business rules.
+- **Pandas:** Data processing, validation, reconciliation, and analytics.
+- **MySQL:** Persistent storage for reconciliation history, disputes, evidence metadata, and audit logs.
+- **Streamlit:** Interactive dashboard and investigation interface.
+- **Plotly:** Financial and reconciliation visualizations.
+- **Pytest:** Automated testing.
 
-**Configurable dates:** the default tolerance is ±2 calendar days, using the difference between bank posting date and ledger transaction date. True bank settlements require business calendars and sometimes cut-offs or value dates, none of which are simulated here.
+## 3. Core Architecture
 
-**Streamlit + Plotly:** immediate usability without frontend development; filters, analyst queue, export actions, plots, and a dedicated MySQL tab.
+### Reconciliation Engine
 
-**MySQL:** four normalized tables store each run's metadata, source ledger rows, source bank rows, and results, with run IDs isolating repeated experiments. Foreign keys tie entries and cases to the corresponding run. Transactions avoid committing partial snapshots. The `reconciliation_cases` table has one row per case ID per run.
+The reconciliation engine compares internal ledger records against bank statement records using transaction IDs.
 
-**Local review workflow:** analyst review status and note are saved to an intentionally simple local CSV. Review changes do **not** update the matching engine outcome. In a multi-user app, replace the CSV file with authenticated database storage and a full audit log.
+It identifies:
+- Matched transactions.
+- Missing bank entries.
+- Unexpected bank entries.
+- Amount mismatches.
+- Currency mismatches.
+- Date or posting delays.
+- Duplicate transaction IDs.
 
-## Analytical controls
+Duplicate IDs are isolated before matching to prevent accidental many-to-many joins.
 
-1. **Completeness:** ledger-only and bank-only IDs.
-2. **Accuracy:** precise signed amount, transaction currency, and date comparisons.
-3. **Uniqueness:** more than one occurrence of a transaction ID on either side.
-4. **Coverage:** unique-ledger-ID match rate.
-5. **Investigation:** prioritized case queue, manual review status and notes.
-6. **Auditability of runs:** optional immutable MySQL source snapshots. (The basic local case-review notes are not audit-proof.)
+### Financial Data Handling
 
-### Example reconciliation
+- Monetary amounts are represented using signed integer minor units.
+- Currency is checked separately before comparing amounts.
+- Configurable calendar-day posting tolerance is supported.
+- Negative amounts preserve refund and reversal signs.
+- Input validation checks required columns, dates, currency codes, and identifiers.
 
-| Internal ID | Ledger | Bank | Classification |
-| --- | --- | --- | --- |
-| A01 | GBP 1,000.00 | GBP 1,000.00 | `matched` |
-| A02 | GBP 150.00 | GBP 149.00 | `amount_mismatch` |
-| A03 | GBP 80.00 | No entry | `missing_bank` |
-| A04 | GBP 300.00 | Twice in bank | `duplicate_bank` |
-| B05 | No entry | GBP 72.00 | `unexpected_bank` |
+### Streamlit Dashboard
 
-These are explanatory examples, not extracted from the generated sample rows.
+The dashboard provides:
+- Reconciliation KPIs and summary metrics.
+- Interactive Plotly charts.
+- Exception investigation and filtering.
+- CSV uploads and report exports.
+- MySQL reconciliation history.
+- Dispute management.
+- Automated insights and counterparty analysis.
 
-## Data generation methodology
+## 4. Dispute Management System
 
-`finrecon/generator.py` generates fixed-seed synthetic transactions across an approximately 90-day period, including negative-signed refunds and ten fictional counterparties. It assigns mutually exclusive error classes across the base ledger IDs. New bank-only IDs are added separately. Recreating `--count 5000 --seed 42` yields identical CSVs. Since anomaly types are deliberately injected, the resulting exception frequency is **not** an estimate of real payments-industry error rates.
+LedgerFlow extends basic exception review into a structured dispute workflow.
 
-## Why the matching rules are strict
+### Dispute Creation and Assignment
 
-Transaction IDs are treated as the authoritative cross-system key. If IDs are absent or wrong, realistic finance systems may need multi-field matching, controlled fuzzy matching, partial settlement logic, or manual review. This sample **intentionally rejects** records with blank IDs rather than silently guessing a match.
+- Disputes can be opened from reconciliation exceptions.
+- Analysts can be assigned to disputes.
+- Dispute records are stored in MySQL.
 
-## Engineering and assurance
+### Dispute Lifecycle
 
-- Strict CSV column contracts and deterministic status classifications.
-- Exception conditions checked *before* normal comparisons.
-- Database credentials isolated via `.env` (not version controlled).
-- GitHub Actions performs repeatable test runs.
-- Database persistence is opt-in; no external bank connections or data transmission by default.
-- MySQL integration needs a running MySQL server and database privileges; CI does not launch or exercise MySQL.
+Supported statuses include:
 
-## Known limitations and production gaps
+`OPEN → ASSIGNED → INVESTIGATING → AWAITING_EVIDENCE → RESOLVED / REJECTED → CLOSED`
 
-- Amounts compared in integer minor units; no FX conversion or mixing of currency totals.
-- No multi-line or one-to-many settlement matching.
-- No partial-payment or fee reconciliation.
-- Duplicates are cases by transaction ID, not a specialized duplicate-entry forensic tool.
-- No reconciliation sign-off or segregation of duties.
-- Local note file unsuitable for concurrent multi-user deployments and ephemeral Streamlit hosting.
-- No authentication or encryption-at-rest policy (educational local CSV files only).
-- SQL snapshot records source and output state but does not provide a tamper-proof event trail.
+Transitions are validated by backend business rules. Resolution and rejection require a resolution category and summary.
 
-## Possible interview questions
+### Notes and Investigation History
 
-**Why use an outer join?** It retains both ledger-only and bank-only IDs to detect completeness gaps.
+Analysts can add notes to disputes. Status changes, assignments, and other supported actions are recorded in the audit history.
 
-**How do you prevent duplicate records from creating false matches?** First aggregate to counts by ID, quarantine IDs with repeated rows, then compare only unique pairs.
+## 5. Evidence Management
 
-**How are monetary values safely compared?** In signed integer minor units, with currency compared first.
+The evidence module supports PDF, JPG, and PNG attachments.
 
-**Why isn't exception rate always equal to 100% minus match rate?** The match-rate denominator is unique ledger IDs, while the exception count includes bank-only IDs and duplicate cases.
+- Maximum upload size: 5 MB.
+- Basic file signature and type validation.
+- UUID-based storage filenames.
+- Evidence metadata stored in MySQL.
+- Evidence deletion supported with an associated audit record.
 
-**Why is MySQL optional?** The demo is instantly runnable and self-contained using CSVs, while MySQL demonstrates production-oriented relational storage and SQL query skills.
+Files are stored locally in `outputs/dispute_evidence/`. Basic validation does not replace antivirus scanning or production-grade document security.
 
-**What would you improve for a real bank?** Secure input pipelines, persistent role-based workflow, business-day date rules, source reconciliation control totals, traceable approvals, and contract-specific matching logic.
+## 6. Database Design
+
+MySQL supports the reconciliation and dispute-management workflows.
+
+The database includes:
+
+- Reconciliation run and source-entry tables.
+- Reconciliation case records.
+- `analysts` — analyst information.
+- `disputes` — dispute records and lifecycle status.
+- `dispute_notes` — investigation notes.
+- `dispute_evidence` — evidence metadata.
+- `dispute_audit_logs` — recorded dispute actions.
+
+Database transactions and row-level locking are used during dispute updates to help maintain consistency.
+
+## 7. Automated Insights
+
+The insights module generates rule-based summaries of reconciliation exceptions.
+
+It includes:
+- Total exception count.
+- Exception-type breakdown.
+- High-priority exception count.
+- Amount-mismatch exposure.
+- Suggested investigation actions.
+
+These are rule-based analytical insights, not machine-learning predictions.
+
+## 8. Counterparty Exception Analysis
+
+The counterparty analysis module groups ledger transactions by counterparty and calculates:
+
+- Total transactions.
+- Exception count.
+- Amount-mismatch count.
+- Exception rate percentage.
+
+Counterparties are ranked by exception rate and exception count.
+
+This is reconciliation exception-frequency analysis, not a credit-risk prediction model. Unexpected bank-only entries cannot be attributed to ledger counterparties through this analysis.
+
+## 9. Data Generation Methodology
+
+`finrecon/generator.py` generates reproducible synthetic transactions across an approximately 90-day period.
+
+The generated data includes fictional counterparties, negative-signed refunds, and deliberately injected reconciliation anomalies.
+
+Using `--count 5000 --seed 42` produces reproducible demo datasets. The injected exception frequency should not be interpreted as a real-world banking error rate.
+
+## 10. Analytical Controls
+
+1. **Completeness:** Identify ledger-only and bank-only transaction IDs.
+2. **Accuracy:** Compare amounts, currencies, and posting dates.
+3. **Uniqueness:** Detect repeated transaction IDs.
+4. **Coverage:** Calculate the unique-ledger-ID match rate.
+5. **Investigation:** Support exception review and dispute handling.
+6. **Auditability:** Record supported dispute actions in MySQL audit logs.
+
+## 11. Engineering and Testing
+
+- Modular Python code separating reconciliation, disputes, evidence, insights, and counterparty analysis.
+- MySQL persistence with transactional updates.
+- Input validation and controlled dispute lifecycle transitions.
+- GitHub Actions for repeatable test execution.
+- Pytest suite: 17 existing tests passed in the local test run.
+- Git version control and GitHub repository hosting.
+
+The existing 17 tests do not constitute dedicated coverage of every newly added dispute, evidence, and analytics feature.
+
+## 12. Known Limitations and Production Gaps
+
+- No authentication or verified user identity.
+- No full role-based authorization system.
+- Actor names supplied to backend functions are not independently authenticated.
+- No antivirus or malware scanning for uploaded evidence.
+- Evidence files are stored locally and are not suitable for distributed cloud deployment without storage changes.
+- No foreign-exchange conversion or currency-scale handling.
+- No one-to-many or partial-settlement matching.
+- No business-day settlement calendars or cut-off logic.
+- No tamper-proof or cryptographically immutable audit system.
+- Counterparty analysis measures exception frequency, not actual credit risk.
+- MySQL integration requires a configured database server.
+
+## 13. Possible Interview Questions
+
+**Why use an outer join?**
+
+An outer join retains both ledger-only and bank-only transaction IDs, helping identify completeness gaps.
+
+**How are duplicate transactions handled?**
+
+Transaction IDs are grouped and duplicate records are isolated before matching to prevent false matches.
+
+**Why use integer minor units for money?**
+
+Integer arithmetic avoids floating-point precision errors when comparing monetary values.
+
+**Why separate reconciliation status from dispute status?**
+
+A reconciliation exception can be investigated and resolved as a dispute without automatically changing the original matching result.
+
+**Why use MySQL?**
+
+MySQL provides persistent relational storage, structured records, foreign-key relationships, transactions, and historical tracking.
+
+**How is the dispute lifecycle controlled?**
+
+Backend transition rules restrict which status changes are allowed. Resolution and rejection also require resolution details.
+
+**What is the purpose of the audit log?**
+
+It provides a history of supported dispute actions, helping analysts trace changes during an investigation.
+
+**Are automated insights AI-based?**
+
+No. They are rule-based analytical summaries generated from reconciliation data.
+
+**What would you improve for a production financial platform?**
+
+Authentication, role-based authorization, secure evidence storage, malware scanning, immutable audit controls, business-day settlement logic, partial-payment matching, and dedicated automated tests for all dispute workflows.
+
+## 14. Open-Source Attribution
+
+LedgerFlow extends the original open-source financial reconciliation project. The original MIT license and copyright notice are retained in the repository. See `LICENSE` for details.
