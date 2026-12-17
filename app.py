@@ -1,4 +1,4 @@
-"""FinRecon interactive financial operations dashboard (run: streamlit run app.py)."""
+"""LedgerFlow financial reconciliation and dispute management dashboard (run: streamlit run app.py)."""
 
 from pathlib import Path
 
@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 REVIEW_PATH = ROOT / "outputs" / "case_reviews.csv"
 
-st.set_page_config(page_title="FinRecon | Financial Controls", page_icon="💷", layout="wide")
+st.set_page_config(page_title="LedgerFlow | Financial Reconciliation", page_icon="💷", layout="wide")
 st.markdown(
     """<style>
     .block-container {padding-top: 1.8rem; max-width: 1450px;}
@@ -42,8 +42,8 @@ st.markdown(
 )
 
 
-st.title("FinRecon")
-st.caption("Financial Operations & Reconciliation  •  Synthetic payments  •  Python / Pandas / MySQL / Streamlit / Plotly")
+st.title("LedgerFlow")
+st.caption("Financial Reconciliation & Dispute Management  •  Synthetic payments  •  Python / Pandas / MySQL / Streamlit / Plotly")
 
 with st.sidebar:
     st.header("Reconciliation controls")
@@ -125,12 +125,12 @@ st.caption("¹ Sum of absolute matched ledger amounts denominated in GBP (not ne
 
 overview, exceptions_tab, raw_tab, mysql_tab, disputes_tab, insights_tab = st.tabs(
     [
-        "📊 Overview",
-        "🚩 Exception management",
-        "🧾 Data explorer",
-        "🗄️ MySQL history",
-        "⚖️ Dispute Management",
-        "💡 Automated Insights",
+        "ðŸ“Š Overview",
+        "ðŸš© Exception management",
+        "ðŸ§¾ Data explorer",
+        "ðŸ—„ï¸ MySQL history",
+        "⚖️ Dispute Management",
+        "ðŸ’¡ Automated Insights",
     ]
 )
 
@@ -190,7 +190,7 @@ with exceptions_tab:
     st.download_button(
         "Download filtered exceptions (CSV)",
         exception_view.drop(columns=["priority_order"]).to_csv(index=False, date_format="%Y-%m-%d").encode("utf-8"),
-        file_name="finrecon_exceptions.csv", mime="text/csv",
+        file_name="ledgerflow_exceptions.csv", mime="text/csv",
     )
     st.divider()
     st.subheader("Case review")
