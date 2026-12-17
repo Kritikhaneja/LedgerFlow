@@ -125,13 +125,12 @@ st.caption("¹ Sum of absolute matched ledger amounts denominated in GBP (not ne
 
 overview, exceptions_tab, raw_tab, mysql_tab, disputes_tab, insights_tab = st.tabs(
     [
-        "ðŸ“Š Overview",
-        "ðŸš© Exception management",
-        "ðŸ§¾ Data explorer",
-        "ðŸ—„ï¸ MySQL history",
-        "⚖️ Dispute Management",
-        "ðŸ’¡ Automated Insights",
-    ]
+        "📊 Overview",
+"🚩 Exception management",
+"🧾 Data explorer",
+"🗄️ MySQL history",
+"⚖️ Dispute Management",
+"💡 Automated Insights",
 )
 
 with overview:
