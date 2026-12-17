@@ -131,6 +131,7 @@ overview, exceptions_tab, raw_tab, mysql_tab, disputes_tab, insights_tab = st.ta
 "🗄️ MySQL history",
 "⚖️ Dispute Management",
 "💡 Automated Insights",
+]
 )
 
 with overview:
