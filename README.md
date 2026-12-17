@@ -24,13 +24,17 @@ The demo deliberately includes **missing bank entries, unexpected bank entries, 
 
 ## Features
 
-- **Pandas reconciliation:** exact transaction-ID join; signed integer-pence matching; currency check; configurable calendar-day posting window; deterministic rule precedence.
-- **Duplicate protection:** repeated transaction IDs on either side are isolated *before* comparing values. No accidental many-to-many matches.
-- **Quality validation:** required columns, dates, three-letter currency codes, integer minor-unit amounts, unique bank row IDs, and missing identifiers.
-- **Streamlit dashboard:** key finance KPIs, interactive Plotly plots, filters, CSV uploads/exports, and exception queue.
-- **Case workflow:** assign a local `Open` / `Investigating` / `Resolved` review status and notes without changing the true reconciliation result.
-- **Optional MySQL:** persist each reconciliation as a separate historical snapshot with source entries and the resulting cases. Run prepared SQL queries in MySQL Workbench.
-- **Automated tests and CI:** pytest coverage of mismatches, duplicate traps, strict validation, deterministic data generation and local case-review updates.
+- **Automated reconciliation:** Match bank statements against internal ledger records using transaction IDs, amount, currency, and configurable posting-date tolerance.
+- **Duplicate protection:** Detect duplicate transaction IDs and prevent accidental many-to-many matching.
+- **Data validation:** Validate CSV structure, transaction dates, currency codes, and required fields.
+- **Dispute management:** Create disputes from reconciliation exceptions, assign analysts, manage dispute lifecycle transitions, and record resolution details.
+- **Evidence management:** Upload and manage PDF, JPG, and PNG evidence files with file-size and basic file-type validation.
+- **Audit trail:** Maintain a MySQL audit history of dispute assignments, status changes, notes, and evidence-related actions.
+- **Automated insights:** Generate rule-based exception summaries, priority metrics, amount-mismatch exposure, and investigation recommendations.
+- **Counterparty analysis:** Rank ledger counterparties by reconciliation exception rate and amount mismatches.
+- **Streamlit dashboard:** Interactive KPI cards, Plotly charts, filters, exception management, dispute tracking, and CSV exports.
+- **Optional MySQL:** Store reconciliation snapshots, disputes, analyst assignments, evidence metadata, and audit history.
+- **Automated testing:** Pytest-based tests for reconciliation logic, validation, duplicate handling, and case-review workflows.
 
 ## Dashboard preview — what it shows
 
